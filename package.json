@@ -1,0 +1,16 @@
+{
+  "name": "shellfirst",
+  "version": "0.1.0",
+  "description": "Replay recorded HTML chunks and see when the shell, first text, gaps, and blocking resources actually arrive.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:browser": "node scripts/browser-smoke.mjs",
+    "start": "node scripts/serve.mjs"
+  },
+  "keywords": ["streaming", "html", "ssr", "performance", "debugging"],
+  "engines": { "node": ">=20" },
+  "devDependencies": { "playwright-core": "^1.55.0" }
+}

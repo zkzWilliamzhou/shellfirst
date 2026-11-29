@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Shellfirst replays recorded HTML chunks and shows when the shell, first text, gaps, and blocking resources arrive.">
+  <title>Shellfirst — streaming HTML timeline</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23131a17'/%3E%3Cpath d='M6 10h20M6 16h12M6 22h18' stroke='%23b8f26a' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#stage">Skip to timeline</a>
+
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div>
+        <p class="eyebrow">Streaming HTML lab</p>
+        <h1>Shellfirst</h1>
+      </div>
+    </div>
+    <p class="tagline">See what the browser gets, and when.</p>
+    <div class="masthead-actions">
+      <label class="speed">
+        <span>Replay</span>
+        <select id="speed-select">
+          <option value="1">Real time</option>
+          <option value="2">2×</option>
+          <option value="4" selected>4×</option>
+          <option value="10">10×</option>
+        </select>
+      </label>
+      <button class="button" type="button" id="run-button">Run replay</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel source-panel" aria-labelledby="source-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Recorded stream</p>
+          <h2 id="source-title">Chunks</h2>
+        </div>
+        <span class="local-badge">Local only</span>
+      </div>
+
+      <label class="field">
+        <span>Sample</span>
+        <select id="sample-select"></select>
+      </label>
+      <p class="hint" id="sample-description"></p>
+
+      <label class="field editor-field">
+        <span>Chunk script (JSON)</span>
+        <textarea id="chunk-input" spellcheck="false" autocomplete="off" aria-describedby="chunk-hint"></textarea>
+      </label>
+      <p class="hint" id="chunk-hint">An array of <code>{ "at": ms, "html": "..." }</code>. The replay respects these timestamps, scaled by the speed control.</p>
+
+      <div class="source-actions">
+        <button class="button small ghost" type="button" id="load-button">Load sample</button>
+        <button class="button small ghost" type="button" id="copy-report">Copy report</button>
+      </div>
+      <p class="hint">The preview is a sandboxed snapshot of the accumulated markup. It is not a network capture or a browser paint trace.</p>
+    </aside>
+
+    <section class="stage" id="stage" tabindex="-1" aria-labelledby="stage-title">
+      <div class="stage-heading">
+        <div>
+          <p class="eyebrow">Delivery</p>
+          <h2 id="stage-title">Arrival timeline</h2>
+        </div>
+        <div class="stats" id="stats" aria-live="polite">
+          <span><strong>—</strong> chunks</span>
+          <span><strong>—</strong> shell</span>
+          <span><strong>—</strong> first text</span>
+          <span><strong>—</strong> KB</span>
+        </div>
+      </div>
+
+      <div class="stage-toolbar">
+        <div class="legend-inline">
+          <span><i class="swatch shell"></i> shell</span>
+          <span><i class="swatch content"></i> content</span>
+          <span><i class="swatch close"></i> close</span>
+          <span><i class="swatch gap"></i> gap</span>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite">Ready.</p>
+      </div>
+
+      <div class="timeline-wrap">
+        <div class="timeline-head" aria-hidden="true">
+          <span>Chunk</span>
+          <span>Arrival</span>
+          <span class="timeline-axis">0 ms</span>
+          <span>Bytes</span>
+        </div>
+        <div class="timeline" id="timeline">
+          <div class="empty-timeline">Load a stream to see its chunk timeline.</div>
+        </div>
+      </div>
+
+      <div class="stage-split">
+        <section class="preview-panel" aria-labelledby="preview-title">
+          <div class="subheading">
+            <h3 id="preview-title">Accumulated document</h3>
+            <span class="step-label" id="step-label">Full stream</span>
+          </div>
+          <div class="preview-frame-wrap">
+            <iframe id="preview-frame" title="Stream preview" sandbox="allow-same-origin"></iframe>
+            <div class="preview-empty" id="preview-empty">
+              <p>Run a replay to watch the document assemble chunk by chunk.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="stage-footer">
+        <p class="hint" id="preview-note">The preview is sanitized: scripts, forms, event handlers, and remote styles are removed.</p>
+        <p class="hint">Shell time is the first <code>&lt;/head&gt;</code> or <code>&lt;body&gt;</code> token. First text is the first non-whitespace text outside the head.</p>
+      </div>
+    </section>
+
+    <aside class="panel diagnostics-panel" aria-labelledby="diagnostics-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">Stream health</p>
+          <h2 id="diagnostics-title">Findings</h2>
+        </div>
+        <span class="count-badge" id="diagnostic-count">0</span>
+      </div>
+      <div class="filters" role="group" aria-label="Filter findings">
+        <button class="filter active" type="button" data-filter="all" aria-pressed="true">All</button>
+        <button class="filter" type="button" data-filter="error" aria-pressed="false">Errors</button>
+        <button class="filter" type="button" data-filter="warning" aria-pressed="false">Warnings</button>
+        <button class="filter" type="button" data-filter="info" aria-pressed="false">Info</button>
+      </div>
+      <div class="diagnostics-list" id="diagnostics-list">
+        <div class="empty-diagnostics"><p>Load a stream to see shell, gap, blocking-resource, and truncation findings.</p></div>
+      </div>
+      <div class="legend">
+        <p><span class="dot error"></span> Error: the stream is incomplete or invalid.</p>
+        <p><span class="dot warning"></span> Warning: inspect the delivery path.</p>
+        <p><span class="dot info"></span> Info: a measured property of the stream.</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <p><strong>Shellfirst</strong> is a local, open-source streaming HTML analyzer. No markup leaves the page.</p>
+    <p>MIT · <a href="./docs/architecture.md">Architecture</a></p>
+  </footer>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

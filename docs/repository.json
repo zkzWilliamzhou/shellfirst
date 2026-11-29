@@ -1,0 +1,14 @@
+{
+  "name": "shellfirst",
+  "description": "Replay recorded HTML chunks and see when the shell, first text, gaps, and blocking resources actually arrive.",
+  "topics": [
+    "streaming",
+    "html",
+    "ssr",
+    "performance",
+    "devtools"
+  ],
+  "license": "MIT",
+  "owner": "zkzWilliamzhou",
+  "visibility": "public (manual confirmation required)"
+}
